@@ -1,0 +1,155 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import PropTypes from 'prop-types';
+
+function AllWorkouts({ token }) {
+  const [workouts, setWorkouts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedWorkouts, setSelectedWorkouts] = useState([]);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!token) {
+      navigate('/');
+      return;
+    }
+    fetchWorkouts();
+  }, [token, navigate]);
+
+  const fetchWorkouts = async () => {
+    try {
+      const res = await fetch("http://localhost:8081/api/workout", {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setWorkouts(data);
+      } else {
+        setError("Failed to fetch workouts");
+      }
+    } catch (err) {
+      setError("Error loading workouts");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleWorkoutSelect = (workoutId) => {
+    setSelectedWorkouts(prev => {
+      if (prev.includes(workoutId)) {
+        return prev.filter(id => id !== workoutId);
+      }
+      return [...prev, workoutId];
+    });
+  };
+
+  const handleCreatePlan = async () => {
+    if (selectedWorkouts.length === 0) {
+      setError("Please select at least one workout");
+      return;
+    }
+
+    try {
+      const res = await fetch("http://localhost:8081/api/workout/my-workout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          workoutIds: selectedWorkouts
+        }),
+      });
+
+      if (res.ok) {
+        navigate("/workouts/my-plan");
+      } else {
+        setError("Failed to create workout plan");
+      }
+    } catch (err) {
+      setError("Error creating workout plan");
+    }
+  };
+
+  if (isLoading) {
+    return <div className="text-center text-white p-6">Loading workouts...</div>;
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-white">All Workouts</h1>
+        <div className="flex items-center gap-4">
+          <p className="text-white">
+            {selectedWorkouts.length} workout{selectedWorkouts.length !== 1 ? 's' : ''} selected
+          </p>
+          <button
+            onClick={handleCreatePlan}
+            className={`${
+              selectedWorkouts.length > 0
+                ? 'bg-yellow-500 hover:bg-yellow-600'
+                : 'bg-gray-600 cursor-not-allowed'
+            } text-black font-bold py-2 px-4 rounded-lg transition-colors`}
+            disabled={selectedWorkouts.length === 0}
+          >
+            Add to My Plan
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="bg-red-600 text-white p-4 rounded-lg mb-4">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {workouts.map(workout => (
+          <div
+            key={workout.id}
+            className={`p-4 rounded-lg cursor-pointer transition-all ${
+              selectedWorkouts.includes(workout.id)
+                ? 'bg-yellow-500 text-black ring-2 ring-yellow-300'
+                : 'bg-gray-700 text-white hover:bg-gray-600'
+            }`}
+            onClick={() => handleWorkoutSelect(workout.id)}
+          >
+            <div className="flex justify-between items-start">
+              <h3 className="font-bold">{workout.workoutType}</h3>
+              <div className="relative">
+                <input
+                  type="checkbox"
+                  checked={selectedWorkouts.includes(workout.id)}
+                  onChange={() => handleWorkoutSelect(workout.id)}
+                  className="h-5 w-5 rounded border-2 border-yellow-500 focus:ring-yellow-500"
+                  onClick={e => e.stopPropagation()}
+                />
+              </div>
+            </div>
+            <div className="mt-2 text-sm">
+              <p>Duration: {workout.duration} minutes</p>
+              <p>Calories: {workout.calories}</p>
+              {workout.daysOfWeek?.length > 0 && (
+                <p className="mt-1">
+                  Days: {workout.daysOfWeek.map(d => d.charAt(0) + d.slice(1).toLowerCase()).join(", ")}
+                </p>
+              )}
+              {workout.notes && <p className="mt-1">Notes: {workout.notes}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+AllWorkouts.propTypes = {
+  token: PropTypes.string.isRequired,
+};
+
+export default AllWorkouts;

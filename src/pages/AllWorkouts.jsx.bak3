@@ -1,0 +1,220 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import PropTypes from 'prop-types';
+
+f      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {workouts.map(workout => (
+          <div
+            key={workout.id}
+            onClick={(e) => handleWorkoutSelect(workout.id, e)}
+            className={`
+              group relative overflow-hidden rounded-2xl transition-all duration-300 cursor-pointer
+              ${selectedWorkouts.includes(workout.id)
+                ? 'bg-gradient-to-br from-teal-500/20 to-cyan-500/20 border-2 border-teal-400 shadow-lg shadow-teal-500/10'
+                : 'bg-gray-800/50 hover:bg-gray-800/70 border border-gray-700 hover:border-gray-600'
+              }
+            `}lWorkouts({ token }) {
+  const [workouts, setWorkouts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedWorkouts, setSelectedWorkouts] = useState([]);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!token) {
+      navigate('/');
+      return;
+    }
+    fetchWorkouts();
+  }, [token, navigate]);
+
+  const fetchWorkouts = async () => {
+    try {
+      const res = await fetch("http://localhost:8081/api/workout", {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setWorkouts(data);
+      } else {
+        setError("Failed to fetch workouts");
+      }
+    } catch (err) {
+      setError("Error loading workouts");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleWorkoutSelect = (workoutId, event) => {
+    event?.stopPropagation();
+    setSelectedWorkouts(prev => {
+      if (prev.includes(workoutId)) {
+        return prev.filter(id => id !== workoutId);
+      }
+      return [...prev, workoutId];
+    });
+  };
+
+  const handleCreatePlan = async () => {
+    if (selectedWorkouts.length === 0) {
+      setError("Please select at least one workout");
+      return;
+    }
+
+    try {
+      const res = await fetch("http://localhost:8081/api/workout/my-workout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          workoutIds: selectedWorkouts
+        }),
+      });
+
+      if (res.ok) {
+        navigate("/workouts/my-plan");
+      } else {
+        setError("Failed to create workout plan");
+      }
+    } catch (err) {
+      setError("Error creating workout plan");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-teal-400"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 space-y-4 md:space-y-0">
+          <div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-400 to-cyan-300 bg-clip-text text-transparent">
+              All Workouts
+            </h1>
+            <p className="text-gray-400 mt-2">Choose your workouts and create your perfect plan</p>
+          </div>
+          <div className="flex items-center gap-6">
+            {selectedWorkouts.length > 0 && (
+              <div className="bg-gray-800/50 rounded-full px-6 py-2 backdrop-blur-sm border border-teal-500/20">
+                <p className="text-teal-300 font-semibold">
+                  {selectedWorkouts.length} workout{selectedWorkouts.length !== 1 ? 's' : ''} selected
+                </p>
+              </div>
+            )}
+            <button
+              onClick={handleCreatePlan}
+              className={`
+                relative group px-8 py-3 rounded-full font-bold transition-all duration-300 transform
+                ${selectedWorkouts.length > 0
+                  ? 'bg-gradient-to-r from-teal-400 to-cyan-400 text-gray-900 hover:from-teal-500 hover:to-cyan-500 hover:scale-105 active:scale-95 shadow-lg shadow-teal-500/20'
+                  : 'bg-gray-700/50 text-gray-400 cursor-not-allowed'
+                }
+              `}
+              disabled={selectedWorkouts.length === 0}
+            >
+              Add to My Plan
+              {selectedWorkouts.length > 0 && (
+                <div className="absolute inset-0 rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/50 text-red-400 p-4 rounded-xl mb-6 backdrop-blur-sm">
+            <div className="flex items-center gap-3">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          </div>
+        )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {workouts.map(workout => (
+          <div
+            key={workout.id}
+            className={`group relative overflow-hidden rounded-2xl transition-all duration-300 cursor-pointer transform hover:scale-102 ${
+              selectedWorkouts.includes(workout.id)
+                ? 'bg-gradient-to-br from-teal-500/20 to-cyan-500/20 border-2 border-teal-400'
+                : 'bg-gray-800/50 hover:bg-gray-800/70 border border-gray-700'
+            }`}
+            onClick={() => handleWorkoutSelect(workout.id)}
+          >
+            <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-400 to-cyan-400 transform origin-left transition-transform duration-300 ${
+              selectedWorkouts.includes(workout.id) ? 'scale-x-100' : 'scale-x-0'
+            }`}></div>
+            
+            <div className="p-6">
+              <div className="flex justify-between items-start mb-4">
+                <h3 className={`text-xl font-bold ${
+                  selectedWorkouts.includes(workout.id) ? 'text-teal-300' : 'text-white'
+                }`}>
+                  {workout.workoutType}
+                </h3>
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    checked={selectedWorkouts.includes(workout.id)}
+                    onChange={() => handleWorkoutSelect(workout.id)}
+                    className="h-5 w-5 rounded-lg border-2 border-teal-400 text-teal-400 focus:ring-teal-300 focus:ring-offset-gray-900 bg-gray-800/50"
+                    onClick={e => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-gray-400">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p>{workout.duration} minutes</p>
+                </div>
+                <div className="flex items-center gap-3 text-gray-400">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 14v6m-3-3h6M6 10h2a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2zm10 0h2a2 2 0 002-2V6a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2zM6 20h2a2 2 0 002-2v-2a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2z" />
+                  </svg>
+                  <p>{workout.calories} calories</p>
+                </div>
+                {workout.daysOfWeek?.length > 0 && (
+                  <div className="flex items-center gap-3 text-gray-400">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <p>{workout.daysOfWeek.map(d => d.charAt(0) + d.slice(1).toLowerCase()).join(", ")}</p>
+                  </div>
+                )}
+                {workout.notes && (
+                  <div className="flex items-center gap-3 text-gray-400">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <p>{workout.notes}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+AllWorkouts.propTypes = {
+  token: PropTypes.string.isRequired,
+};
+
+export default AllWorkouts;

@@ -1,0 +1,47 @@
+/* Reset & global styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Arial', sans-serif;
+}
+
+body {
+  background-color: #100b0a;
+  color: #408080;
+}
+
+input, select, button {
+  padding: 8px;
+  margin: 5px 0;
+  border-radius: 5px;
+  border: none;
+  font-size: 14px;
+}
+style attribute {
+    flex: 1 1 0%;
+    padding: 20px;
+    color: rgb(167 165 142);
+}
+input, select {
+  width: 100%;
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+a {
+  color: #408080;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
